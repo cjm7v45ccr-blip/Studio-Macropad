@@ -1,45 +1,67 @@
 {
   "schema": "studio-pad-public-firmware",
-  "generatedAt": "2026-11-28T15:40:32.960Z",
+  "generatedAt": "2026-11-28T15:50:32.248Z",
   "latestRelease": {
-    "version": "4.13.0",
-    "rawTag": "v4.13.0",
-    "title": "Firmware v4.13.0",
+    "version": "4.13.1",
+    "rawTag": "v4.13.1",
+    "title": "Firmware v4.13.1",
     "notes": "",
-    "publishedAt": "2026-11-28T15:40:32.960Z",
-    "htmlUrl": "/firmware-v4.13.0.ino.bin",
+    "publishedAt": "2026-11-28T15:50:32.248Z",
+    "htmlUrl": "/firmware-v4.13.1.ino.bin",
     "source": "release",
     "repoSlug": "public",
     "assets": [
       {
-        "name": "firmware-v4.13.0.ino.bin",
+        "name": "firmware-v4.13.1.ino.bin",
         "sizeBytes": 1368320,
-        "downloadUrl": "/firmware-v4.13.0.ino.bin",
-        "corsSafeUrl": "/firmware-v4.13.0.ino.bin",
-        "sha256": "3fe2ebece2dc0abcfa1ed9e75b318e982825c4afcf65bef1fc7fd57eb7f91b6e",
+        "downloadUrl": "/firmware-v4.13.1.ino.bin",
+        "corsSafeUrl": "/firmware-v4.13.1.ino.bin",
+        "sha256": "8c6910f5e003e6d4683b46e44f14442ec9498a1c94bbaba575c16e57087eaf05",
         "isBinary": true,
-        "embeddedVersion": "v4.13.0",
+        "embeddedVersion": "v4.13.1",
         "supportsV45Engine": true
       }
     ]
   },
   "recentReleases": [
     {
+      "version": "4.13.1",
+      "rawTag": "v4.13.1",
+      "title": "Firmware v4.13.1",
+      "notes": "",
+      "publishedAt": "2026-11-28T15:50:32.248Z",
+      "htmlUrl": "/firmware-v4.13.1.ino.bin",
+      "source": "release",
+      "repoSlug": "public",
+      "assets": [
+        {
+          "name": "firmware-v4.13.1.ino.bin",
+          "sizeBytes": 1368320,
+          "downloadUrl": "/firmware-v4.13.1.ino.bin",
+          "corsSafeUrl": "/firmware-v4.13.1.ino.bin",
+          "sha256": "8c6910f5e003e6d4683b46e44f14442ec9498a1c94bbaba575c16e57087eaf05",
+          "isBinary": true,
+          "embeddedVersion": "v4.13.1",
+          "supportsV45Engine": true
+        }
+      ]
+    },
+    {
       "version": "4.13.0",
       "rawTag": "v4.13.0",
       "title": "Firmware v4.13.0",
       "notes": "",
-      "publishedAt": "2026-11-28T15:40:32.960Z",
+      "publishedAt": "2026-11-20T05:28:28.381Z",
       "htmlUrl": "/firmware-v4.13.0.ino.bin",
       "source": "release",
       "repoSlug": "public",
       "assets": [
         {
           "name": "firmware-v4.13.0.ino.bin",
-          "sizeBytes": 1368320,
+          "sizeBytes": 1369840,
           "downloadUrl": "/firmware-v4.13.0.ino.bin",
           "corsSafeUrl": "/firmware-v4.13.0.ino.bin",
-          "sha256": "3fe2ebece2dc0abcfa1ed9e75b318e982825c4afcf65bef1fc7fd57eb7f91b6e",
+          "sha256": "bdf813cd89b4b96193e9b264213a226e8c47a152f26aa1f565aff8dfc1ed7615",
           "isBinary": true,
           "embeddedVersion": "v4.13.0",
           "supportsV45Engine": true
