@@ -702,14 +702,14 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                 <button
                   type="button"
                   onClick={onStartDemoSetup}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer whitespace-nowrap shrink-0"
+                  className="studio-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Demo Setup
                 </button>
                 <button
                   type="button"
                   onClick={onConnectUsbPad}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-90 cursor-pointer whitespace-nowrap shrink-0"
+                  className="studio-cta flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Usb className="w-3.5 h-3.5" />
                   <span>Connect USB</span>
@@ -1144,10 +1144,10 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                     type="button"
                     disabled={!connection.connected || wifiBusy || !wifiSsid.trim()}
                     onClick={handleSaveWifi}
-                    className={`px-4 py-2 rounded-lg text-xs disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                    className={`px-4 py-2 rounded-lg text-xs disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                       connection.connected && telemetry?.wifiConnected
                         ? 'studio-btn text-[var(--text-primary)] font-medium'
-                        : 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold hover:opacity-90'
+                        : 'studio-cta font-semibold'
                     }`}
                   >
                     {wifiBusy && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}

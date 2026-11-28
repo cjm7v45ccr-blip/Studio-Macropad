@@ -104,8 +104,7 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
             <button
               type="button"
               onClick={onUseWebsite}
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-              className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              className="studio-cta flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <Laptop className="w-4 h-4 shrink-0" />
               <span>Use Website Settings</span>
@@ -114,7 +113,7 @@ export const SyncConflictModal: React.FC<SyncConflictModalProps> = ({
             <button
               type="button"
               onClick={onUsePad}
-              className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="studio-btn flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
             >
               <Cpu className="w-4 h-4 text-[var(--accent)] shrink-0" />
               <span>Use Pad Settings</span>

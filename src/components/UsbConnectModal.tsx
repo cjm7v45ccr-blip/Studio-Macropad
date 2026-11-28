@@ -246,7 +246,7 @@ export const UsbConnectModal: React.FC<UsbConnectModalProps> = ({
                       onClose();
                       onOpenSetupWizard();
                     }}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] hover:opacity-90 border border-[var(--accent)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer whitespace-nowrap shrink-0"
+                    className="studio-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <SlidersHorizontal className="w-3 h-3 text-[var(--accent)]" />
                     <span>Run Guided Setup</span>
@@ -313,7 +313,7 @@ export const UsbConnectModal: React.FC<UsbConnectModalProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={handleManualSync}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
+                  className="studio-btn flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium text-[var(--text-primary)] disabled:opacity-40 cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
                   <span>Read Status</span>
@@ -322,7 +322,7 @@ export const UsbConnectModal: React.FC<UsbConnectModalProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={handleDisconnect}
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
+                  className="studio-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer whitespace-nowrap"
                 >
                   <Unplug className="w-3.5 h-3.5" />
                   <span>Disconnect</span>
@@ -371,9 +371,9 @@ export const UsbConnectModal: React.FC<UsbConnectModalProps> = ({
                       onClose();
                       onOpenSetupWizard();
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+                    className="studio-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                   >
-                    <SlidersHorizontal className="w-3 h-3 text-[var(--accent)]" />
+                    <SlidersHorizontal className="w-3 h-3 text-[var(--text-secondary)]" />
                     <span>Run Guided Setup</span>
                   </button>
                 </div>
@@ -393,8 +393,7 @@ export const UsbConnectModal: React.FC<UsbConnectModalProps> = ({
               type="button"
               disabled={isConnecting || !usbHardware.browserSupportsWebSerial}
               onClick={handleConnectSerial}
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-              className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-40 hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+              className="studio-cta w-full py-2.5 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
               {isConnecting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -416,19 +415,19 @@ export const UsbConnectModal: React.FC<UsbConnectModalProps> = ({
                   type="button"
                   disabled={isConnecting}
                   onClick={() => handleStartDemo(false)}
-                  className="py-2.5 px-3 rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="studio-btn py-2 px-3 rounded-lg text-xs font-medium text-[var(--text-primary)] flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                 >
-                  <PlayCircle className="w-4 h-4 text-[var(--accent)] shrink-0" />
+                  <PlayCircle className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
                   <span>Try demo mode</span>
                 </button>
                 <button
                   type="button"
                   disabled={isConnecting}
                   onClick={() => handleStartDemo(true)}
-                  className="py-2.5 px-3 rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="studio-btn py-2 px-3 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                   title="Simulate connecting a factory-fresh BertoPad that reports Setup Mode over Web Serial"
                 >
-                  <SlidersHorizontal className="w-4 h-4 text-[var(--accent)] shrink-0" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
                   <span>Demo setup mode</span>
                 </button>
               </div>

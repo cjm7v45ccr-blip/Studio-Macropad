@@ -33,7 +33,8 @@ import {
   Cpu,
   PowerOff,
   RefreshCw,
-  HardDrive
+  HardDrive,
+  ChevronDown
 } from 'lucide-react';
 
 interface TopBarProps {
@@ -227,7 +228,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const DOT_COLOR = {
     offline: 'bg-zinc-500',
     connecting: 'bg-[var(--accent)] animate-pulse',
-    connected: 'bg-[var(--accent)]'
+    connected: connection.transport === 'demo' ? 'bg-[var(--text-muted)]' : 'bg-emerald-500'
   };
 
   const connLabel = connection.connected
@@ -486,9 +487,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onConnectUsbPad}
-            className="ml-2 flex h-9 items-center rounded-xl studio-cta px-4 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0"
+            className="ml-1.5 flex h-7 items-center gap-1.5 rounded-lg studio-cta px-2.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
           >
-            Connect pad
+            <Usb size={12} strokeWidth={2} className="shrink-0" />
+            <span>Connect pad</span>
           </button>
         ) : (
           <button
@@ -496,10 +498,21 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={() => setConnPopoverOpen(prev => !prev)}
             title="Open connection details"
             aria-label="Connection details"
-            className="ml-2 flex h-9 items-center gap-2 rounded-xl studio-btn px-3 text-xs sm:text-sm text-[var(--text-primary)] cursor-pointer whitespace-nowrap shrink-0"
+            aria-expanded={connPopoverOpen}
+            className={`ml-1.5 flex h-7 items-center gap-1.5 rounded-lg studio-btn px-2.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 ${
+              connPopoverOpen
+                ? 'bg-[var(--bg-selected)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                : 'text-[var(--text-primary)]'
+            }`}
           >
-            <span className={`h-2 w-2 rounded-full ${DOT_COLOR[connState]}`} />
-            <span className="font-medium truncate max-w-[120px]">{connLabel}</span>
+            <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${DOT_COLOR[connState]}`} />
+            <span className="truncate max-w-[110px]">{connLabel}</span>
+            <ChevronDown
+              size={12}
+              className={`shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${
+                connPopoverOpen ? 'rotate-180' : ''
+              }`}
+            />
           </button>
         )}
 
@@ -521,7 +534,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     setConnPopoverOpen(false);
                   }}
                   title="Pull latest config & status from BertoPad"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  className="studio-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw size={11} className="text-[var(--text-secondary)]" />
                   <span>Read Pad</span>
@@ -611,7 +624,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   setConnPopoverOpen(false);
                   onOpenConnectModal();
                 }}
-                className="flex-1 py-2 px-3 rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium transition cursor-pointer text-center whitespace-nowrap"
+                className="studio-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-medium text-[var(--text-primary)] cursor-pointer text-center whitespace-nowrap"
               >
                 Advanced settings
               </button>
@@ -622,9 +635,9 @@ export const TopBar: React.FC<TopBarProps> = ({
                     setConnPopoverOpen(false);
                     await onDisconnect();
                   }}
-                  className="flex items-center gap-1.5 py-2 px-3 rounded-xl bg-red-500/12 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-medium transition cursor-pointer whitespace-nowrap"
+                  className="studio-btn flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium text-red-500 dark:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 cursor-pointer whitespace-nowrap"
                 >
-                  <PowerOff size={14} /> Disconnect
+                  <PowerOff size={13} /> Disconnect
                 </button>
               )}
             </div>

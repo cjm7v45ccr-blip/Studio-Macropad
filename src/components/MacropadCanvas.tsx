@@ -2789,8 +2789,7 @@ export const MacropadCanvas: React.FC<MacropadCanvasProps> = ({
           <button
             type="button"
             onClick={onStartDemoMode}
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5"
+            className="studio-cta px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5"
           >
             <PlayCircle className="w-3.5 h-3.5" />
             <span>Start Demo</span>
@@ -2811,8 +2810,7 @@ export const MacropadCanvas: React.FC<MacropadCanvasProps> = ({
           <button
             type="button"
             onClick={onOpenSetupWizard}
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap flex items-center gap-1.5 shrink-0"
+            className="studio-cta px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap flex items-center gap-1.5 shrink-0"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Open Setup Wizard</span>
@@ -2822,7 +2820,7 @@ export const MacropadCanvas: React.FC<MacropadCanvasProps> = ({
 
       {/* Compact Offline Demo / USB Prompt */}
       {!connection.connected && !isSyncedWithHardware && (
-        <div className="w-full max-w-2xl mt-3 px-4 py-2.5 rounded-2xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 flex-wrap shrink-0">
+        <div className="w-full max-w-2xl mt-3 px-4 py-2.5 rounded-xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 flex-wrap shrink-0">
           <div className="text-xs text-[var(--text-secondary)] min-w-0">
             <span className="font-semibold text-[var(--text-primary)]">No USB BertoPad connected</span>
             <span className="hidden sm:inline"> — customize offline or launch the interactive simulator.</span>
@@ -2832,16 +2830,16 @@ export const MacropadCanvas: React.FC<MacropadCanvasProps> = ({
               <button
                 type="button"
                 onClick={onOpenSetupWizard}
-                className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                className="studio-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap flex items-center gap-1.5"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                 <span>Run Guided Setup</span>
               </button>
             )}
             <button
               type="button"
               onClick={onStartDemoMode}
-              className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+              className="studio-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap flex items-center gap-1.5"
             >
               <PlayCircle className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>Demo Mode</span>

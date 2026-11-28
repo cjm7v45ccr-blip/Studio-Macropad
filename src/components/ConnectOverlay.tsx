@@ -73,9 +73,9 @@ export const ConnectOverlay: React.FC<ConnectOverlayProps> = ({
         onClick={onClose}
         disabled={busy}
         aria-label="Close overlay"
-        className="absolute top-6 right-6 p-2.5 rounded-xl bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-40"
+        className="studio-btn absolute top-6 right-6 p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40"
       >
-        <X size={20} />
+        <X size={18} />
       </button>
 
       {/* Center Content Card */}
@@ -142,15 +142,14 @@ export const ConnectOverlay: React.FC<ConnectOverlayProps> = ({
           </div>
         )}
 
-        <div className="w-full space-y-2.5">
+        <div className="w-full space-y-2">
           <button
             type="button"
             onClick={handleConnect}
             disabled={busy}
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-            className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl text-sm font-semibold hover:opacity-90 transition-all cursor-pointer shadow-lg disabled:opacity-50 whitespace-nowrap"
+            className="studio-cta w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-45 whitespace-nowrap"
           >
-            {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Usb size={18} />}
+            {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Usb size={16} />}
             <span>{busy ? 'Connecting to BertoPad…' : 'Connect via USB'}</span>
           </button>
 
@@ -161,9 +160,9 @@ export const ConnectOverlay: React.FC<ConnectOverlayProps> = ({
               onClose();
             }}
             disabled={busy}
-            className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-2xl text-sm font-medium bg-[var(--bg-input)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-all cursor-pointer border border-[var(--border-subtle)] hover:border-[var(--border-strong)] disabled:opacity-50 whitespace-nowrap"
+            className="studio-btn w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs font-medium text-[var(--text-primary)] cursor-pointer disabled:opacity-45 whitespace-nowrap"
           >
-            <PlayCircle size={18} className="text-[var(--accent)]" />
+            <PlayCircle size={15} className="text-[var(--accent)]" />
             <span>Start Demo Mode</span>
           </button>
 
@@ -175,9 +174,9 @@ export const ConnectOverlay: React.FC<ConnectOverlayProps> = ({
                 onOpenSetupWizard();
               }}
               disabled={busy}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-5 rounded-2xl text-xs font-semibold bg-transparent hover:bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer border border-[var(--border-subtle)] hover:border-[var(--accent)] disabled:opacity-50 whitespace-nowrap"
+              className="studio-btn w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-45 whitespace-nowrap"
             >
-              <SlidersHorizontal size={15} className="text-[var(--accent)]" />
+              <SlidersHorizontal size={14} className="text-[var(--text-secondary)]" />
               <span>Run Guided Setup</span>
             </button>
           )}
