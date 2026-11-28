@@ -21,7 +21,6 @@ import {
 export interface MotionTelemetryState {
   present: boolean;
   enabled: boolean;
-  wake: boolean;
   sensitivity: number;
   who?: number;
 }
@@ -55,11 +54,9 @@ export const MotionSettings: React.FC<MotionSettingsProps> = ({
 }) => {
   const effectivePresent = motion?.present ?? true;
   const effectiveEnabled = motion?.enabled ?? true;
-  const effectiveWake = motion?.wake ?? true;
   const effectiveSensitivity = Math.max(1, Math.min(5, Math.round(motion?.sensitivity ?? 3)));
 
   const [enabled, setEnabled] = useState<boolean>(effectiveEnabled);
-  const [wake, setWake] = useState<boolean>(effectiveWake);
   const [sensitivity, setSensitivity] = useState<number>(effectiveSensitivity);
   const [savingBusy, setSavingBusy] = useState<boolean>(false);
   const [calibrating, setCalibrating] = useState<boolean>(false);
@@ -110,10 +107,6 @@ export const MotionSettings: React.FC<MotionSettingsProps> = ({
   useEffect(() => {
     setEnabled(effectiveEnabled);
   }, [effectiveEnabled]);
-
-  useEffect(() => {
-    setWake(effectiveWake);
-  }, [effectiveWake]);
 
   useEffect(() => {
     setSensitivity(effectiveSensitivity);
@@ -189,7 +182,7 @@ export const MotionSettings: React.FC<MotionSettingsProps> = ({
   }, [supported]);
 
   const applyMotionPatch = useCallback(
-    async (patch: { enabled?: boolean; wake?: boolean; sensitivity?: number }) => {
+    async (patch: { enabled?: boolean; sensitivity?: number }) => {
       if (!connected) return;
       setSavingBusy(true);
       try {
@@ -221,13 +214,6 @@ export const MotionSettings: React.FC<MotionSettingsProps> = ({
     const nextVal = !enabled;
     setEnabled(nextVal);
     applyMotionPatch({ enabled: nextVal });
-  };
-
-  const handleToggleWake = () => {
-    if (!connected || savingBusy) return;
-    const nextVal = !wake;
-    setWake(nextVal);
-    applyMotionPatch({ wake: nextVal });
   };
 
   const handleCalibrate = async () => {
@@ -319,7 +305,7 @@ export const MotionSettings: React.FC<MotionSettingsProps> = ({
         </div>
       ) : (
         <>
-          {/* Enabled & Wake Switches */}
+          {/* Enabled Switch */}
           <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5 min-w-0">
@@ -353,45 +339,6 @@ export const MotionSettings: React.FC<MotionSettingsProps> = ({
                 <span
                   className={`pointer-events-none inline-block h-4 w-4 transform rounded-full shadow-sm ring-0 transition duration-200 ease-in-out ${
                     enabled
-                      ? 'translate-x-4 bg-[var(--accent-contrast)]'
-                      : 'translate-x-0 bg-[var(--text-secondary)]'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className="py-3 flex items-center justify-between gap-4">
-              <div className="space-y-0.5 min-w-0">
-                <div
-                  id="motion-wake-label"
-                  className="text-xs font-medium text-[var(--text-primary)]"
-                >
-                  Wake screen on pick-up
-                </div>
-                <p className="text-[11px] text-[var(--text-muted)]">
-                  Wake sleeping OLED when pad moves
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-labelledby="motion-wake-label"
-                aria-checked={wake}
-                disabled={controlsDisabled || savingBusy}
-                onClick={handleToggleWake}
-                className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                  controlsDisabled || savingBusy
-                    ? 'opacity-40 cursor-not-allowed'
-                    : 'cursor-pointer'
-                } ${
-                  wake
-                    ? 'bg-[var(--accent)] border-transparent'
-                    : 'bg-[var(--bg-input)] border-[var(--border-strong)]'
-                }`}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full shadow-sm ring-0 transition duration-200 ease-in-out ${
-                    wake
                       ? 'translate-x-4 bg-[var(--accent-contrast)]'
                       : 'translate-x-0 bg-[var(--text-secondary)]'
                   }`}

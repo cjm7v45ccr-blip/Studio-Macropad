@@ -138,41 +138,12 @@ const BASE_SETTINGS_TABS: { id: SettingsSectionTab; label: string }[] = [
   { id: 'developer', label: 'Developer' }
 ];
 
-const DISPLAY_DIM_PRESETS: { label: string; seconds: number }[] = [
-  { label: 'Never', seconds: 0 },
-  { label: '30s', seconds: 30 },
-  { label: '1m', seconds: 60 },
-  { label: '2m', seconds: 120 },
-  { label: '5m', seconds: 300 },
-  { label: '15m', seconds: 900 }
-];
-
-const DISPLAY_OFF_PRESETS: { label: string; seconds: number }[] = [
-  { label: 'Never', seconds: 0 },
-  { label: '1m', seconds: 60 },
-  { label: '5m', seconds: 300 },
-  { label: '10m', seconds: 600 },
-  { label: '30m', seconds: 1800 },
-  { label: '1h', seconds: 3600 }
-];
-
 const DISPLAY_CONTRAST_PRESETS: { label: string; value: number }[] = [
   { label: 'Low', value: 64 },
   { label: 'Medium', value: 140 },
   { label: 'High', value: 200 },
   { label: 'Max', value: 255 }
 ];
-
-function formatDisplayTimeout(seconds: number): string {
-  const clean = Math.max(0, Math.round(seconds));
-  if (clean === 0) return 'Never';
-  if (clean < 60) return `${clean}s`;
-  if (clean % 3600 === 0) return `${clean / 3600}h`;
-  if (clean % 60 === 0) return `${clean / 60}m`;
-  const mins = Math.floor(clean / 60);
-  const rem = clean % 60;
-  return `${mins}m ${rem}s`;
-}
 
 function formatUptime(seconds?: number): string {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) {
@@ -249,9 +220,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   } | null>(null);
   const [forgetTvModalOpen, setForgetTvModalOpen] = useState(false);
 
-  // OLED Display Power & Contrast State (v4.8+ `/api/display/set`)
-  const [displayDim, setDisplayDim] = useState<number>(60);
-  const [displayOff, setDisplayOff] = useState<number>(300);
+  // OLED Display Contrast State (v4.8+ `/api/display/set`)
   const [displayContrast, setDisplayContrast] = useState<number>(255);
   const [displayBusy, setDisplayBusy] = useState<boolean>(false);
   const [clearingCrashBusy, setClearingCrashBusy] = useState<boolean>(false);
@@ -303,7 +272,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     !connection.connected ||
     !telemetry ||
     telemetry.capabilities.includes('display_power') ||
-    typeof telemetry.displayDimSeconds === 'number';
+    typeof telemetry.displayContrast === 'number';
   const supportsMotion = Boolean(telemetry?.capabilities?.includes('motion'));
   const visibleSettingsTabs = supportsMotion
     ? [
@@ -341,19 +310,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   useEffect(() => {
     if (!connection.connected || !telemetry) return;
-    if (typeof telemetry.displayDimSeconds === 'number') {
-      setDisplayDim(telemetry.displayDimSeconds);
-    }
-    if (typeof telemetry.displayOffSeconds === 'number') {
-      setDisplayOff(telemetry.displayOffSeconds);
-    }
     if (typeof telemetry.displayContrast === 'number') {
       setDisplayContrast(telemetry.displayContrast);
     }
   }, [
     connection.connected,
-    telemetry?.displayDimSeconds,
-    telemetry?.displayOffSeconds,
     telemetry?.displayContrast
   ]);
 
@@ -438,18 +399,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (!connection.connected || displayBusy) return;
     setDisplayBusy(true);
     try {
-      const clampedDim = Math.max(0, Math.min(36000, Math.round(Number(displayDim) || 0)));
-      const clampedOff = Math.max(0, Math.min(36000, Math.round(Number(displayOff) || 0)));
       const clampedContrast = Math.max(
         0,
         Math.min(255, Math.round(Number(displayContrast) || 0))
       );
-      setDisplayDim(clampedDim);
-      setDisplayOff(clampedOff);
       setDisplayContrast(clampedContrast);
       const res = await usbHardware.setDisplaySettings({
-        dim: clampedDim,
-        off: clampedOff,
         contrast: clampedContrast
       });
       onToast(res.message || 'Saved OLED display settings to BertoPad');
@@ -1228,7 +1183,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </section>
           )}
 
-        {/* Display Section (OLED Power & Contrast — dim, off, contrast) */}
+        {/* Display Section (OLED Contrast) */}
         {showDisplay && (
           <section
             aria-labelledby="settings-display-heading"
@@ -1241,141 +1196,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <h2 id="settings-display-heading">Display</h2>
                 </div>
                 <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                  OLED idle dim · sleep timeout · peak contrast
+                  OLED peak contrast
                 </p>
               </div>
 
               <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums shrink-0">
                 {connection.connected && telemetry
                   ? supportsDisplayPower
-                    ? `Dim ${formatDisplayTimeout(
-                        telemetry.displayDimSeconds ?? 60
-                      )} · Off ${formatDisplayTimeout(
-                        telemetry.displayOffSeconds ?? 300
-                      )} · Contrast ${telemetry.displayContrast ?? 255}`
+                    ? `Contrast ${telemetry.displayContrast ?? 255}`
                     : 'Requires firmware v4.8+'
                   : 'Connect USB pad to manage'}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
-              {/* Dim Timeout (`dim`, 0–36000s) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="display-dim-seconds"
-                    className="text-xs font-medium text-[var(--text-primary)]"
-                  >
-                    Dim after
-                  </label>
-                  <span className="font-mono text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
-                    {formatDisplayTimeout(displayDim)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 flex-wrap">
-                  {DISPLAY_DIM_PRESETS.map(p => {
-                    const active = displayDim === p.seconds;
-                    return (
-                      <button
-                        key={p.seconds}
-                        type="button"
-                        disabled={!connection.connected || !supportsDisplayPower || displayBusy}
-                        onClick={() => setDisplayDim(p.seconds)}
-                        className={`px-2.5 py-1 rounded-md font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums disabled:opacity-45 ${
-                          active
-                            ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold'
-                            : 'bg-transparent hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    id="display-dim-seconds"
-                    type="number"
-                    min={0}
-                    max={36000}
-                    step={5}
-                    disabled={!connection.connected || !supportsDisplayPower || displayBusy}
-                    value={displayDim}
-                    onChange={e =>
-                      setDisplayDim(
-                        Math.max(0, Math.min(36000, Math.round(Number(e.target.value) || 0)))
-                      )
-                    }
-                    className="w-24 px-2.5 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--text-primary)] tabular-nums disabled:opacity-50 focus:outline-none focus:border-[var(--border-strong)]"
-                  />
-                  <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
-                    sec (0 = never)
-                  </span>
-                </div>
-              </div>
-
-              {/* Screen Off Timeout (`off`, 0–36000s) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="display-off-seconds"
-                    className="text-xs font-medium text-[var(--text-primary)]"
-                  >
-                    Turn off after
-                  </label>
-                  <span className="font-mono text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
-                    {formatDisplayTimeout(displayOff)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 flex-wrap">
-                  {DISPLAY_OFF_PRESETS.map(p => {
-                    const active = displayOff === p.seconds;
-                    return (
-                      <button
-                        key={p.seconds}
-                        type="button"
-                        disabled={!connection.connected || !supportsDisplayPower || displayBusy}
-                        onClick={() => setDisplayOff(p.seconds)}
-                        className={`px-2.5 py-1 rounded-md font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums disabled:opacity-45 ${
-                          active
-                            ? 'bg-[var(--text-primary)] text-[var(--bg-canvas)] font-semibold'
-                            : 'bg-transparent hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    id="display-off-seconds"
-                    type="number"
-                    min={0}
-                    max={36000}
-                    step={10}
-                    disabled={!connection.connected || !supportsDisplayPower || displayBusy}
-                    value={displayOff}
-                    onChange={e =>
-                      setDisplayOff(
-                        Math.max(0, Math.min(36000, Math.round(Number(e.target.value) || 0)))
-                      )
-                    }
-                    className="w-24 px-2.5 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--text-primary)] tabular-nums disabled:opacity-50 focus:outline-none focus:border-[var(--border-strong)]"
-                  />
-                  <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
-                    sec (0 = never)
-                  </span>
-                </div>
-              </div>
-            </div>
-
             {/* OLED Contrast (`contrast`, 0–255) */}
-            <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
+            <div className="pt-1 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <label
                   htmlFor="display-contrast-range"
@@ -1441,24 +1276,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            {displayDim > 0 && displayOff > 0 && displayOff < displayDim && (
-              <div className="text-[11px] text-[#D97706] tabular-nums">
-                Screen-off timeout ({formatDisplayTimeout(displayOff)}) is shorter than dim timeout ({formatDisplayTimeout(displayDim)}), so the OLED will turn off before dimming.
-              </div>
-            )}
-
             <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
               <button
                 type="button"
                 disabled={!connection.connected || !supportsDisplayPower || displayBusy}
                 onClick={() => {
-                  setDisplayDim(60);
-                  setDisplayOff(300);
                   setDisplayContrast(255);
                 }}
                 className="studio-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-45 cursor-pointer whitespace-nowrap shrink-0"
               >
-                Defaults (1m · 5m · 255)
+                Default (255)
               </button>
 
               <button
@@ -2101,16 +1928,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </section>
         )}
 
-        {/* Standalone Desktop & Mobile App Installation */}
+        {/* Standalone macOS Desktop App Download */}
         {showPreferences && (
           <section className="py-7 first:pt-0 flex items-center justify-between gap-4 flex-wrap">
             <div className="min-w-0 flex-1 space-y-0.5">
               <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <Monitor className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
-                <span>Desktop &amp; Mobile App</span>
+                <span>macOS Desktop App</span>
               </h2>
               <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                Standalone PWA · offline cache · Web Serial
+                Apple Silicon (.dmg) · offline firmware · Web Serial
               </p>
             </div>
             <PWAInstallButton showInstalledState />

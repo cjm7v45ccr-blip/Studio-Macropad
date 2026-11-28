@@ -47,7 +47,6 @@
 #ifndef API_ALLOWED_ORIGIN
 #define API_ALLOWED_ORIGIN "*"   // set to your web app's origin (e.g. "https://app.example.com") in config.h to lock CORS
 #endif
-#define IDLE_CPU_MHZ 80          // CPU speed while the screen sleeps (0 = never change it)
 #ifndef BLE_MANAGER_ENABLED
 #define BLE_MANAGER_ENABLED 1   // 0 = build without pairing / disconnect / forget management (set in config.h)
 #endif      // hold a key this long to fire its hold action
@@ -157,17 +156,13 @@ unsigned long lastEnc2AccelTime = 0;
 bool keyHoldPending[8] = {false};     // key is down and has a hold action: tap fires on release, hold after KEY_HOLD_MS
 bool keyHoldFired[8] = {false};
 unsigned long keyPressAt[8] = {0};
-uint16_t dispDimSec = 30;             // OLED dims after this many idle seconds (0 = never)
-uint16_t dispOffSec = 120;            // OLED turns off after this many idle seconds (0 = never)
 uint8_t dispContrast = 255;           // 0-255
-unsigned long lastActivity = 0;
-bool dispDimmed = false, dispOff = false;
 
 // GY-521 / MPU-6050 motion logic. Pure math (no hardware access) so it can be tested on a PC.
 struct MotionDetector {
   float rx = 0, ry = 0, rz = 1;      // unit vector of the pad lying face-up at rest (set by calibration)
   uint8_t sens = 3;                  // 1 (least sensitive) .. 5 (most sensitive)
-  float lastJerk = 0;                // g change since the previous sample (used for pick-up wake)
+  float lastJerk = 0;                // g change since the previous sample
   float orient = 1.0f;               // smoothed alignment with the rest vector (+1 face-up, -1 face-down)
   bool down = false;                 // currently face-down
   bool havePrev = false;
@@ -175,7 +170,6 @@ struct MotionDetector {
   uint32_t belowSince = 0, aboveSince = 0, windowStart = 0, cooldownUntil = 0, lastPeak = 0;
   uint8_t peaks = 0;
   enum { EV_SHAKE = 1, EV_DOWN = 2, EV_UP = 4 };
-  float wakeThreshold() const { static const float t[5] = {0.45f, 0.30f, 0.20f, 0.14f, 0.10f}; return t[(sens < 1 ? 1 : sens > 5 ? 5 : sens) - 1]; }
   float shakeThreshold() const { static const float t[5] = {1.6f, 1.3f, 1.0f, 0.8f, 0.6f}; return t[(sens < 1 ? 1 : sens > 5 ? 5 : sens) - 1]; }
   // Feed one accelerometer sample (in g). Returns a bit mask of EV_* events.
   int update(float gx, float gy, float gz, uint32_t now) {
@@ -249,14 +243,13 @@ struct MotionOrient {
 MotionOrient motionOri;
 uint8_t motionStreamHz = 0;            // orientation events per second (0 = off); the app re-sends every few seconds
 uint32_t motionStreamUntil = 0, motionLastStreamMs = 0, motionLastUs = 0;
-bool motionPresent = false, motionEnabled = true, motionWake = true;
+bool motionPresent = false, motionEnabled = true;
 uint8_t motionSens = 3, mpuAddr = 0x68, motionWho = 0, motionFails = 0;
 uint32_t motionLastPoll = 0;
 int pendingBleSlot = -1;            // host being previewed while Mode is held and the dial is turned
 uint8_t otaLastPct = 255;           // last OTA progress percentage drawn on the OLED
 uint32_t blePairUntil = 0, bleConnectedAt = 0, bleRestartAt = 0;   // pairing window end, link age
 int hostChordKey = -1; uint32_t hostChordStart = 0; uint8_t hostChordStage = 0;   // Mode + K1/K2/K3 = Host 1/2/3
-bool cpuSlowed = false; uint32_t cpuActiveMhz = 240;
 bool bleHoldOff = false;            // advertising paused by the app
 bool bleTrusted = false;            // the connected host is a bonded (paired) one
 bool bleWasConnected = false, bleRecordedConn = false;
@@ -384,7 +377,6 @@ void switchBleDevice(uint8_t newSlot) {
   toastExpiry = millis() + 1500;
   if (toastExpiry == 0) toastExpiry = 1;
   screenDirty = true;
-  wakeDisplay();
   emitEvent(String("{\"event\":\"ble\",\"state\":\"switched\",\"slot\":") + String(newSlot + 1) + "}");
 }
 
@@ -899,56 +891,27 @@ void showToast(const char* msg, unsigned long durationMs = 1000) {
   toastExpiry = millis() + durationMs;
   if (toastExpiry == 0) toastExpiry = 1;
   screenDirty = true;
-  wakeDisplay();
 }
 
-// ---- OLED care: contrast, auto-dim and auto-off (protects the panel from burn-in) ----
+// ---- OLED care: contrast ----
 void applyDisplayContrast() {
   display.ssd1306_command(SSD1306_SETCONTRAST);
   display.ssd1306_command(dispContrast);
 }
 
-void wakeDisplay() {
-  lastActivity = millis();
-  if (cpuSlowed) { setCpuFrequencyMhz(cpuActiveMhz); cpuSlowed = false; }
-  if (dispOff) { display.ssd1306_command(SSD1306_DISPLAYON); dispOff = false; screenDirty = true; }
-  if (dispDimmed) { display.dim(false); applyDisplayContrast(); dispDimmed = false; }
-}
-
-void updateDisplayPower() {
-  if (inSetupMode) { lastActivity = millis(); return; }
-  if (dispDimSec == 0 && dispOffSec == 0) return;
-  unsigned long idle = millis() - lastActivity;
-  if (!dispOff && dispOffSec > 0 && idle >= (unsigned long)dispOffSec * 1000UL) {
-    display.ssd1306_command(SSD1306_DISPLAYOFF); dispOff = true;
-    if (IDLE_CPU_MHZ > 0 && !cpuSlowed && getCpuFrequencyMhz() > IDLE_CPU_MHZ) {   // saves power; Wi-Fi and Bluetooth still work at 80 MHz
-      cpuActiveMhz = getCpuFrequencyMhz(); setCpuFrequencyMhz(IDLE_CPU_MHZ); cpuSlowed = true;
-    }
-    return;
-  }
-  if (!dispDimmed && !dispOff && dispDimSec > 0 && idle >= (unsigned long)dispDimSec * 1000UL) {
-    display.dim(true); dispDimmed = true;
-  }
-}
-
 bool applyDisplaySettings(const String& body) {
-  int dim = dispDimSec, off = dispOffSec, con = dispContrast;
-  if (jsonHasKey(body, "dim")      && (!jsonInt(body, "dim", dim)           || dim < 0 || dim > 36000)) return false;
-  if (jsonHasKey(body, "off")      && (!jsonInt(body, "off", off)           || off < 0 || off > 36000)) return false;
-  if (jsonHasKey(body, "contrast") && (!jsonInt(body, "contrast", con)      || con < 0 || con > 255))   return false;
-  dispDimSec = (uint16_t)dim; dispOffSec = (uint16_t)off; dispContrast = (uint8_t)con;
+  int con = dispContrast;
+  if (jsonHasKey(body, "contrast") && (!jsonInt(body, "contrast", con) || con < 0 || con > 255)) return false;
+  dispContrast = (uint8_t)con;
   prefs.begin("config", false);
-  prefs.putUShort("disp_dim", dispDimSec); prefs.putUShort("disp_off", dispOffSec); prefs.putUChar("disp_con", dispContrast);
+  prefs.putUChar("disp_con", dispContrast);
   prefs.end();
   applyDisplayContrast();
-  wakeDisplay();
   return true;
 }
 
-// ---- Status LEDs: PWM brightness, follow the OLED sleep state, breathe while waiting for Bluetooth ----
+// ---- Status LEDs: PWM brightness, breathe while waiting for Bluetooth ----
 #define LED_BRIGHT_MAX 160
-#define LED_BRIGHT_DIM 45
-#define LED_BRIGHT_SLEEP 22   // faint glow while the screen sleeps: a lit LED still means "connected"
 void ledWrite(uint8_t which, uint8_t level) {
   uint8_t duty = (uint8_t)(((uint16_t)level * level) / 255);   // gamma curve for an even-looking fade
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
@@ -973,7 +936,7 @@ void updateStatusLeds(bool ble, bool wifi) {
   uint32_t now = millis();
   if (now - last < 20) return;
   last = now;
-  const uint8_t maxB = dispOff ? LED_BRIGHT_SLEEP : (dispDimmed ? LED_BRIGHT_DIM : LED_BRIGHT_MAX);
+  const uint8_t maxB = LED_BRIGHT_MAX;
   if (blePairUntil) ledWrite(0, ((now / 125) % 2) ? maxB : 0);   // fast blink = pairing mode
   else if (bleHoldOff) ledWrite(0, 0);
   else if (ble) ledWrite(0, maxB);
@@ -1190,7 +1153,6 @@ void bleManagerTick() {
     emitEvent("{\"event\":\"ble\",\"state\":\"pairing_off\"}");
   }
   if (blePairUntil) {
-    wakeDisplay();
     static uint32_t lastLeft = 0xFFFFFFFF;
     uint32_t left = (blePairUntil - now) / 1000;
     if (left != lastLeft) { lastLeft = left; screenDirty = true; }   // redraw the banner countdown
@@ -1298,9 +1260,8 @@ bool mpuRead(int16_t& ax, int16_t& ay, int16_t& az, int16_t& temp) {
 
 void motionBegin() { motionPresent = mpuBegin(); }
 
-void fireGesture(const char* type, int slot, bool wake) {
+void fireGesture(const char* type, int slot) {
   emitEvent(String("{\"event\":\"gesture\",\"type\":\"") + type + "\"}");
-  if (wake) wakeDisplay();
   const String& a = (currentMode == MODE_BLE ? dev_bindings[currentBleSlot][slot] : tv_bindings[slot]);
   if (a.length() > 0 && a != "NONE") executeAction(a);
 }
@@ -1330,11 +1291,9 @@ void motionUpdate() {
     motionStreamHz = 0;                                                        // the app stopped sending keep-alives
   }
   int ev = motionDet.update(ax * k, ay * k, az * k, now);
-  // Pick-up wake only while the screen is dim/off, so desk vibration can't keep it lit forever
-  if (motionWake && (dispDimmed || dispOff) && motionDet.lastJerk > motionDet.wakeThreshold()) wakeDisplay();
-  if (ev & MotionDetector::EV_SHAKE) fireGesture("shake", SLOT_G_SHAKE, true);
-  if (ev & MotionDetector::EV_DOWN)  fireGesture("down", SLOT_G_DOWN, false);
-  if (ev & MotionDetector::EV_UP)    fireGesture("up", SLOT_G_UP, false);
+  if (ev & MotionDetector::EV_SHAKE) fireGesture("shake", SLOT_G_SHAKE);
+  if (ev & MotionDetector::EV_DOWN)  fireGesture("down", SLOT_G_DOWN);
+  if (ev & MotionDetector::EV_UP)    fireGesture("up", SLOT_G_UP);
 }
 
 // Saves "pad lying flat, face-up" as the reference for the face-down / face-up gestures.
@@ -1363,13 +1322,12 @@ bool motionCalibrate(String& msg) {
 }
 
 bool applyMotionSettings(const String& body) {
-  bool en = motionEnabled, wk = motionWake; int sens = motionSens;
+  bool en = motionEnabled; int sens = motionSens;
   if (jsonHasKey(body, "enabled")     && !jsonFlag(body, "enabled", en)) return false;
-  if (jsonHasKey(body, "wake")        && !jsonFlag(body, "wake", wk)) return false;
   if (jsonHasKey(body, "sensitivity") && (!jsonInt(body, "sensitivity", sens) || sens < 1 || sens > 5)) return false;
-  motionEnabled = en; motionWake = wk; motionSens = (uint8_t)sens; motionDet.sens = motionSens;
+  motionEnabled = en; motionSens = (uint8_t)sens; motionDet.sens = motionSens;
   prefs.begin("config", false);
-  prefs.putBool("mot_en", motionEnabled); prefs.putBool("mot_wake", motionWake); prefs.putUChar("mot_sens", motionSens);
+  prefs.putBool("mot_en", motionEnabled); prefs.putUChar("mot_sens", motionSens);
   prefs.end();
   return true;
 }
@@ -1981,9 +1939,9 @@ String buildStatusJson() {
           ",\"boot_reason\":" + jsonQuote(bootReason) + ",\"abnormal_resets\":" + String(abnormalResets) +
           ",\"last_abnormal_reset\":" + jsonQuote(lastAbnormalReset) + ",\"min_free_heap\":" + String(ESP.getMinFreeHeap()) +
           "," + nvsStatsJson() + ",\"uptime_s\":" + String((unsigned long)(millis() / 1000)) + "},\"encoder\":{\"accel\":" + String(encoderAccelEnabled ? "true" : "false") +
-          "},\"display\":{\"dim_s\":" + String(dispDimSec) + ",\"off_s\":" + String(dispOffSec) + ",\"contrast\":" + String(dispContrast) +
+          "},\"display\":{\"contrast\":" + String(dispContrast) +
           "},\"motion\":{\"present\":" + String(motionPresent ? "true" : "false") + ",\"enabled\":" + String(motionEnabled ? "true" : "false") +
-          ",\"wake\":" + String(motionWake ? "true" : "false") + ",\"sensitivity\":" + String(motionSens) + ",\"who\":" + String(motionWho) + "},";
+          ",\"sensitivity\":" + String(motionSens) + ",\"who\":" + String(motionWho) + "},";
   json += "\"tv\":{\"enabled\":" + String(tv_enabled ? "true" : "false") + ",\"configured\":" + String(tvIsConfigured() ? "true" : "false") + ",\"paired\":" + String(stored_tv_auth.length() > 0 ? "true" : "false") + ",\"host\":" + jsonQuote(stored_tv_ip) + ",\"port\":" + String(stored_tv_port) + "},";
   
   // Returns all 4 profiles (Host 1, Host 2, Host 3, TV)
@@ -2291,7 +2249,7 @@ void handleBleHttp(const char* cmd) {
 void handleMotionSettings() {
   String body;
   if (!requestBody(body)) return;
-  if (!applyMotionSettings(body)) { sendError(422, "invalid_motion", "enabled and wake must be true/false, sensitivity 1-5."); return; }
+  if (!applyMotionSettings(body)) { sendError(422, "invalid_motion", "enabled must be true/false, sensitivity 1-5."); return; }
   sendJson(200, "{\"ok\":true,\"message\":\"Motion settings saved.\"}");
 }
 
@@ -2327,7 +2285,7 @@ void handleMotionRead() {
 void handleDisplaySettings() {
   String body;
   if (!requestBody(body)) return;
-  if (!applyDisplaySettings(body)) { sendError(422, "invalid_display", "dim and off must be 0-36000 seconds, contrast 0-255."); return; }
+  if (!applyDisplaySettings(body)) { sendError(422, "invalid_display", "contrast must be 0-255."); return; }
   sendJson(200, "{\"ok\":true,\"message\":\"Display settings saved.\"}");
 }
 
@@ -3101,7 +3059,7 @@ void processSerialPacket(const String& body) {
 
   if (path == "/api/motion/set") {
     if (applyMotionSettings(body)) Serial.println("{\"ok\":true,\"message\":\"Motion settings saved.\"}");
-    else Serial.println("{\"ok\":false,\"message\":\"enabled and wake must be true/false, sensitivity 1-5.\"}");
+    else Serial.println("{\"ok\":false,\"message\":\"enabled must be true/false, sensitivity 1-5.\"}");
     return;
   }
 
@@ -3118,7 +3076,7 @@ void processSerialPacket(const String& body) {
 
   if (path == "/api/display/set") {
     if (applyDisplaySettings(body)) Serial.println("{\"ok\":true,\"message\":\"Display settings saved.\"}");
-    else Serial.println("{\"ok\":false,\"message\":\"dim and off must be 0-36000 seconds, contrast 0-255.\"}");
+    else Serial.println("{\"ok\":false,\"message\":\"contrast must be 0-255.\"}");
     return;
   }
 
@@ -3355,11 +3313,8 @@ void loadConfiguration() {
   if (currentBleSlot >= MAX_BLE_SLOTS) currentBleSlot = 0;
   setup_done = prefs.getBool("setup_done", false);
   encoderAccelEnabled = prefs.getBool("enc_accel", true);
-  dispDimSec = prefs.getUShort("disp_dim", 30);
-  dispOffSec = prefs.getUShort("disp_off", 120);
   dispContrast = prefs.getUChar("disp_con", 255);
   motionEnabled = prefs.getBool("mot_en", true);
-  motionWake = prefs.getBool("mot_wake", true);
   motionSens = prefs.getUChar("mot_sens", 3);
   if (motionSens < 1 || motionSens > 5) motionSens = 3;
   motionDet.sens = motionSens;
@@ -3540,7 +3495,6 @@ void loop() {
 
   if (encoderDelta != 0) {
     noInterrupts(); int delta = encoderDelta; encoderDelta = 0; interrupts();
-    wakeDisplay();
 
     // Mode button held while rotating dial: cycle Device 1 -> 2 -> 3
     if (digitalRead(PIN_BTN_MODE) == LOW) {
@@ -3567,7 +3521,6 @@ void loop() {
 #if ENCODER2_ENABLED
   if (encoderDelta2 != 0) {
     noInterrupts(); int delta2 = encoderDelta2; encoderDelta2 = 0; interrupts();
-    wakeDisplay();
     const int slot2 = (delta2 > 0) ? SLOT_E2_CW : SLOT_E2_CCW;
     const String& turnAction2 = (currentMode == MODE_BLE ? dev_bindings[currentBleSlot][slot2] : tv_bindings[slot2]);
     int steps2 = encoderSteps(abs(delta2), turnAction2, millis(), lastEnc2AccelTime);
@@ -3581,7 +3534,6 @@ void loop() {
     if (reading != buttons[i].lastState) buttons[i].lastDebounceTime = now;
     if (now - buttons[i].lastDebounceTime > DEBOUNCE_TIME && reading != buttons[i].currentState) {
       buttons[i].currentState = reading;
-      wakeDisplay();
       if (reading == HIGH && events_enabled) emitEvent(String("{\"event\":\"release\",\"slot\":\"") + buttonSlotName(i) + "\"}");
       if (buttons[i].pin == PIN_BTN_MODE) {
         if (reading == LOW) { if (!inputLockout) modeBtnPressStart = now; }  // short press fires on release
@@ -3689,7 +3641,6 @@ void loop() {
   }
   motionUpdate();
   bleManagerTick();
-  updateDisplayPower();
-  if (screenDirty && !dispOff) renderScreen();
+  if (screenDirty) renderScreen();
   delay(1);
 }

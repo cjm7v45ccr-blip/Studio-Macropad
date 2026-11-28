@@ -229,12 +229,9 @@ interface VirtualDemoPadState {
   pairingPendingHost: string;
   pairingPendingPort: number;
   encoderAccel: boolean;
-  displayDimSec: number;
-  displayOffSec: number;
   displayContrast: number;
   motionPresent: boolean;
   motionEnabled: boolean;
-  motionWake: boolean;
   motionSensitivity: number;
   motionWho: number;
   led: LedIndicatorSettings;
@@ -887,12 +884,9 @@ class PadLinkService {
         pairingPendingHost: '',
         pairingPendingPort: 7345,
         encoderAccel: true,
-        displayDimSec: 60,
-        displayOffSec: 300,
         displayContrast: 255,
         motionPresent: true,
         motionEnabled: true,
-        motionWake: true,
         motionSensitivity: 3,
         motionWho: 0x68,
         led: { ...DEFAULT_LED_SETTINGS },
@@ -1219,8 +1213,6 @@ class PadLinkService {
       ...(is48Plus
         ? {
             display: {
-              dim_s: d.displayDimSec,
-              off_s: d.displayOffSec,
               contrast: d.displayContrast
             }
           }
@@ -1230,7 +1222,6 @@ class PadLinkService {
             motion: {
               present: d.motionPresent,
               enabled: d.motionEnabled,
-              wake: d.motionWake,
               sensitivity: d.motionSensitivity,
               who: d.motionWho
             }
@@ -1771,32 +1762,12 @@ class PadLinkService {
     }
 
     if (path === '/api/display/set') {
-      if (obj.dim !== undefined) {
-        const dim = Number(obj.dim);
-        if (!Number.isFinite(dim) || dim < 0 || dim > 36000) {
-          return reply({
-            ok: false,
-            message: 'dim and off are 0-36000 seconds; contrast is 0-255.'
-          });
-        }
-        d.displayDimSec = Math.round(dim);
-      }
-      if (obj.off !== undefined) {
-        const off = Number(obj.off);
-        if (!Number.isFinite(off) || off < 0 || off > 36000) {
-          return reply({
-            ok: false,
-            message: 'dim and off are 0-36000 seconds; contrast is 0-255.'
-          });
-        }
-        d.displayOffSec = Math.round(off);
-      }
       if (obj.contrast !== undefined) {
         const contrast = Number(obj.contrast);
         if (!Number.isFinite(contrast) || contrast < 0 || contrast > 255) {
           return reply({
             ok: false,
-            message: 'dim and off are 0-36000 seconds; contrast is 0-255.'
+            message: 'contrast must be 0-255.'
           });
         }
         d.displayContrast = Math.round(contrast);
@@ -1808,9 +1779,6 @@ class PadLinkService {
     if (path === '/api/motion/set') {
       if (obj.enabled !== undefined) {
         d.motionEnabled = Boolean(obj.enabled);
-      }
-      if (obj.wake !== undefined) {
-        d.motionWake = Boolean(obj.wake);
       }
       if (obj.sensitivity !== undefined) {
         const sens = Number(obj.sensitivity);
@@ -2650,17 +2618,12 @@ class PadLinkService {
       lastAbnormalReset: pkt.diagnostics?.last_abnormal_reset || undefined,
       encoderAccel:
         typeof pkt.encoder?.accel === 'boolean' ? pkt.encoder.accel : undefined,
-      displayDimSeconds:
-        typeof pkt.display?.dim_s === 'number' ? pkt.display.dim_s : undefined,
-      displayOffSeconds:
-        typeof pkt.display?.off_s === 'number' ? pkt.display.off_s : undefined,
       displayContrast:
         typeof pkt.display?.contrast === 'number' ? pkt.display.contrast : undefined,
       motion: pkt.motion
         ? {
             present: Boolean(pkt.motion.present),
             enabled: pkt.motion.enabled !== false,
-            wake: pkt.motion.wake !== false,
             sensitivity: Math.max(
               1,
               Math.min(5, Math.round(Number(pkt.motion.sensitivity ?? 3)))
@@ -3482,7 +3445,6 @@ class PadLinkService {
 
   public async setMotionSettings(opts: {
     enabled?: boolean;
-    wake?: boolean;
     sensitivity?: number;
   }): Promise<{ ok: boolean; message?: string }> {
     const res = await this.call({
@@ -3560,20 +3522,12 @@ class PadLinkService {
 
   public async setDisplaySettings(
     params: Partial<{
-      dim: number;
-      off: number;
       contrast: number;
     }>
   ): Promise<{ ok: boolean; message: string }> {
     const payload: Record<string, any> = {
       path: '/api/display/set'
     };
-    if (params.dim !== undefined) {
-      payload.dim = Math.max(0, Math.min(36000, Math.round(Number(params.dim) || 0)));
-    }
-    if (params.off !== undefined) {
-      payload.off = Math.max(0, Math.min(36000, Math.round(Number(params.off) || 0)));
-    }
     if (params.contrast !== undefined) {
       payload.contrast = Math.max(0, Math.min(255, Math.round(Number(params.contrast) || 0)));
     }

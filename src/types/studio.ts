@@ -611,8 +611,6 @@ export interface HardwareTelemetry {
   abnormalResets?: number;
   lastAbnormalReset?: string;
   encoderAccel?: boolean;
-  displayDimSeconds?: number;
-  displayOffSeconds?: number;
   displayContrast?: number;
   httpApiEnabled: boolean;
   tvConfigured: boolean;
@@ -625,7 +623,6 @@ export interface HardwareTelemetry {
   motion?: {
     present: boolean;
     enabled: boolean;
-    wake: boolean;
     sensitivity: number;
     who?: number;
   };
